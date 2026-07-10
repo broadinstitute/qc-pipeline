@@ -1,0 +1,9 @@
+name: default
+environment: default
+steps:
+  - id: 1
+    script: default/row_check.py
+    on_fail: block
+  - id: 2
+    script: default/qc_report.py
+    on_fail: flag

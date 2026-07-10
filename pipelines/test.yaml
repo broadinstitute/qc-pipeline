@@ -1,0 +1,6 @@
+name: test
+extends: default
+steps:
+  - id: 1
+    script: default/row_check.py
+    on_fail: flag
