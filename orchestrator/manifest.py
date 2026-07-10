@@ -49,13 +49,18 @@ def validate_pipeline(manifest):
             )
 
 
-def resolve_pipeline(name, pipelines_dir):
+def resolve_pipeline(name, pipelines_dir, _seen=None):
+    if _seen is None:
+        _seen = set()
+    if name in _seen:
+        raise ValueError(f"circular extends detected involving pipeline {name!r}")
+    _seen = _seen | {name}
     manifest = load_yaml(os.path.join(pipelines_dir, f"{name}.yaml"))
     validate_pipeline(manifest)
     base = None
     steps_by_id = {}
     if manifest.get("extends"):
-        base = resolve_pipeline(manifest["extends"], pipelines_dir)
+        base = resolve_pipeline(manifest["extends"], pipelines_dir, _seen)
         steps_by_id = {s.id: s for s in base.steps}
     for step in manifest["steps"]:
         steps_by_id[step["id"]] = Step(step["id"], step["script"], step["on_fail"])

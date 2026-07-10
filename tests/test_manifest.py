@@ -60,3 +60,14 @@ def test_resolve_extends_overrides_step_and_inherits_rest():
         Step(1, "default/row_check.py", "flag"),
         Step(2, "default/qc_report.py", "flag"),
     ]
+
+
+def test_resolve_pipeline_rejects_circular_extends(tmp_path):
+    (tmp_path / "a.yaml").write_text(
+        "name: a\nextends: b\nsteps:\n  - id: 1\n    script: default/x.py\n    on_fail: block\n"
+    )
+    (tmp_path / "b.yaml").write_text(
+        "name: b\nextends: a\nsteps:\n  - id: 2\n    script: default/y.py\n    on_fail: block\n"
+    )
+    with pytest.raises(ValueError):
+        resolve_pipeline("a", str(tmp_path))
