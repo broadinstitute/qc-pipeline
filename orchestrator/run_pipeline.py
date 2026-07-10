@@ -23,6 +23,7 @@ def run_pipeline(input_path, repo_dir, params_path, pipeline_name, out_dir):
     shutil.copyfile(input_path, working)
 
     step_logs = []
+    verdict_logs = []
     step_logs_jsonl = os.path.join(out_dir, "step_logs.jsonl")
     blocked = False
     crashed = False
@@ -51,6 +52,8 @@ def run_pipeline(input_path, repo_dir, params_path, pipeline_name, out_dir):
         with open(log_path) as f:
             log = json.load(f)
         step_logs.append(log)
+        if step.on_fail != "continue":
+            verdict_logs.append(log)
         with open(step_logs_jsonl, "a") as f:
             f.write(json.dumps(log) + "\n")
 
@@ -63,7 +66,7 @@ def run_pipeline(input_path, repo_dir, params_path, pipeline_name, out_dir):
     report_path = os.path.join(out_dir, "qc_report.html")
     result_doc = {
         "status": "failed" if failed else "completed",
-        "overall_verdict": "fail" if failed else aggregate_verdict(step_logs),
+        "overall_verdict": "fail" if failed else aggregate_verdict(verdict_logs),
         "steps": step_logs,
         "outputs": {
             "gwas_filtered": "gwas_filtered.tsv",
