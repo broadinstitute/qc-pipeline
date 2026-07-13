@@ -41,3 +41,25 @@ def test_stage_empty_manifest_is_noop(tmp_path):
     manifest = tmp_path / "resources.yaml"
     manifest.write_text("files: []\n")
     assert stage_resources(str(manifest), str(tmp_path / "res")) == []
+
+
+import boto3
+from botocore.exceptions import ClientError
+from unittest.mock import patch
+
+
+@mock_aws
+def test_stage_reraises_non_missing_errors(tmp_path):
+    manifest = tmp_path / "resources.yaml"
+    _write_manifest(manifest, [{"key": "x.fa", "bucket": "refs"}])
+    boto3.client("s3", region_name="us-east-1").create_bucket(Bucket="refs")
+
+    denied = ClientError({"Error": {"Code": "AccessDenied", "Message": "no"}}, "GetObject")
+    with patch("orchestrator.resources.download_object", side_effect=denied):
+        try:
+            stage_resources(str(manifest), str(tmp_path / "res"))
+            assert False, "should have re-raised the AccessDenied error"
+        except FileNotFoundError:
+            assert False, "AccessDenied must NOT be mislabeled as FileNotFoundError"
+        except ClientError as e:
+            assert e.response["Error"]["Code"] == "AccessDenied"
