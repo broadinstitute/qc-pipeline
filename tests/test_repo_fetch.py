@@ -35,9 +35,11 @@ def test_fetch_checks_out_the_pinned_commit(tmp_path):
     assert (dest / "marker.txt").read_text() == "v1"
 
 
-def test_fetch_raises_on_bad_commit(tmp_path):
+def test_fetch_error_includes_git_stderr(tmp_path):
     src = tmp_path / "src"
     _make_source_repo(src)
     dest = tmp_path / "dest"
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(RuntimeError) as exc:
         fetch_repo_at_commit(str(src), "0" * 40, str(dest))
+    # the git stderr (mentioning the bad ref) is surfaced, not swallowed
+    assert "0000000000000000000000000000000000000000" in str(exc.value) or "reference" in str(exc.value).lower()
