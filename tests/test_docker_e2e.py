@@ -26,9 +26,11 @@ def test_docker_image_runs_pipeline_end_to_end(tmp_path):
     run = subprocess.run(
         [
             "docker", "run", "--rm",
+            "--entrypoint", "python",
             "-v", f"{REPO}:/src:ro",
             "-v", f"{out}:/out",
             IMAGE,
+            "-m", "orchestrator.run_pipeline",
             "--input", "/src/fixtures/sample_gwas.tsv",
             "--repo-dir", "/src",
             "--params", "/src/fixtures/params.json",
