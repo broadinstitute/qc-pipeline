@@ -1,0 +1,15 @@
+name: nick_test
+environment: nick_test
+steps:
+  - id: 1
+    script: nick_test/script_1.py
+    on_fail: flag
+  - id: 2
+    script: nick_test/script_2.py
+    on_fail: flag
+  - id: 3
+    script: nick_test/script_3.py
+    on_fail: flag
+  - id: 4
+    script: default/qc_report.py     # keep the report last
+    on_fail: flag
