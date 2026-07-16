@@ -156,19 +156,27 @@ To run your pipeline, a request specifies its `name` (e.g. `"pipeline": "consort
 ## 3. Reference files (optional)
 
 If a step needs a reference file (FASTA, dbSNP VCF, a liftover chain, an LD panel),
-declare it in a resource manifest so the runtime stages it into the `--resources` directory
-before the run:
+declare it in **`resources/default.yaml`** — the one shared resource manifest every
+pipeline reads — so the runtime stages it into the `--resources` directory before the
+run:
 
 ```yaml
-# resources/consortium_x.yaml
+# resources/default.yaml
 files:
   - key: GRCh38.fa
     bucket: qc-resource-files
-    required_by: [maf_filter.py]
+    required_by: [consortium_x/maf_filter.py]
 ```
 
+`required_by` is a list of script paths relative to `scripts/` (matching a pipeline
+step's `script:` value exactly). **The runtime only downloads an entry if `required_by`
+overlaps the scripts the requested pipeline actually runs** — so adding a reference file
+for your pipeline doesn't force every other pipeline to also fetch (or require) it. An
+entry with no `required_by` at all is always staged, for the rare case of a resource
+genuinely shared unconditionally across every pipeline.
+
 Your script then reads it from `<resources-dir>/GRCh38.fa`. The runtime **fails fast** if a
-listed file is missing.
+listed file is required by the running pipeline but missing.
 
 **Do not commit the reference files themselves** — they're large and live in S3. Uploading
 them to the resource bucket is done out-of-band (ask a maintainer). The PR only lists the

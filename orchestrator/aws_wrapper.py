@@ -7,6 +7,7 @@ import tempfile
 from orchestrator.s3io import parse_s3_uri, download_object, upload_file
 from orchestrator.repo_fetch import fetch_repo_at_commit
 from orchestrator.resources import stage_resources
+from orchestrator.manifest import resolve_pipeline
 
 OUTPUT_FILES = ("gwas_filtered.tsv", "qc_report.html", "result.json")
 
@@ -21,9 +22,15 @@ def run(input_s3_uri, output_s3_prefix, pipeline, params_json,
     input_path = os.path.join(work_dir, "input.tsv")
     download_object(in_bucket, in_key, input_path, client=s3_client)
 
+    pipeline_obj = resolve_pipeline(pipeline, os.path.join(repo_dir, "pipelines"))
+    needed_scripts = {step.script for step in pipeline_obj.steps}
+
     res_manifest = os.path.join(repo_dir, "resources", "default.yaml")
     if os.path.exists(res_manifest):
-        stage_resources(res_manifest, os.path.join(repo_dir, "resources"), client=s3_client)
+        stage_resources(
+            res_manifest, os.path.join(repo_dir, "resources"),
+            needed_scripts, client=s3_client,
+        )
 
     params_path = os.path.join(work_dir, "params.json")
     with open(params_path, "w") as f:
